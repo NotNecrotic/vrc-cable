@@ -10,7 +10,7 @@ VRC Cable is a small Windows tool that sends music from any app through your VRC
 
 1. Download and install [VB-Cable](https://vb-audio.com/Cable/). It's free.
 2. Restart your PC.
-3. Run the VRC Cable installer.
+3. Download and run the [VRC Cable installer](https://github.com/NotNecrotic/vrc-cable/releases/latest).
 
 Works on Windows 10, 11
 
