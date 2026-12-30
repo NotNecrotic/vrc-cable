@@ -40,8 +40,8 @@ internal sealed class Mixer : ISampleProvider
         _mic.Read(_micBuf, frames, WaveFormat.SampleRate);
 
         // Change volume gradually to avoid clicks.
-        float musicGain = MixSettings.SliderToGain(_settings.MusicVolume);
-        float micGain = MixSettings.SliderToGain(_settings.MicVolume);
+        float musicGain = _settings.MusicGain;
+        float micGain = _settings.MicGain;
         float musicStep = (musicGain - _lastMusicGain) / frames;
         float micStep = (micGain - _lastMicGain) / frames;
 

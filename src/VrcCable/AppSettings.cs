@@ -18,6 +18,8 @@ internal sealed class AppSettings
     // Volumes from 0 to 100, where 100 is unchanged.
     public double MusicVolume { get; set; } = 80;
     public double MicVolume { get; set; } = 100;
+    /// <summary>True once the user has dismissed the VRChat mic reminder.</summary>
+    public bool MicTipDone { get; set; }
 
     private static string FilePath => Path.Combine(AppPaths.DataDir, "settings.json");
 

@@ -17,13 +17,14 @@ Works on Windows 10, 11
 ## How to use it
 
 1. Open VRC Cable, then choose your music app and microphone.
-2. Press the 'on' button.
+2. Press the big button to turn it on.
 3. In VRChat's audio settings, set your microphone to **CABLE Output**.
 4. Play some music and have a great time!
 
 ## Tips
 
 - **Music sounds muffled?** Turn off noise suppression in VRChat.
+- **Need to mute quickly?** Click the icon on a volume bar.
 
 ## Building from source
 

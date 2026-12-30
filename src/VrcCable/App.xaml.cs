@@ -6,12 +6,13 @@ namespace VrcCable;
 public partial class App : Application
 {
     private Mutex? _singleInstance;
+    private bool _isFirst;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         // Only allow one copy, since two would fight over the default mic.
-        _singleInstance = new Mutex(true, @"Local\VrcCable.SingleInstance", out bool isFirst);
-        if (!isFirst)
+        _singleInstance = new Mutex(true, @"Local\VrcCable.SingleInstance", out _isFirst);
+        if (!_isFirst)
         {
             MessageBox.Show("VRC Cable is already running.", "VRC Cable");
             Shutdown();
@@ -31,7 +32,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        TryRestoreMic();
+        // A second copy must leave the mic alone, since the first one is still using it.
+        if (_isFirst) TryRestoreMic();
         _singleInstance?.Dispose();
         base.OnExit(e);
     }

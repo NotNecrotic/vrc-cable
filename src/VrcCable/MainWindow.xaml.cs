@@ -21,19 +21,20 @@ public partial class MainWindow : Window
     private bool _vrChatOpen = IsVrChatOpen();
     private bool _busy;
     private bool _closingAfterStop;
-    private bool _loadingSliders;
     private bool _populatingApps;
+    private string? _error;
+    private string? _errorDetails;
 
     public MainWindow()
     {
         InitializeComponent();
 
-        // Setting one slider would save the other before it has loaded, so ignore changes here.
-        _loadingSliders = true;
-        MusicSlider.Value = _settings.MusicVolume;
-        MicSlider.Value = _settings.MicVolume;
-        _loadingSliders = false;
+        MusicBar.Value = _settings.MusicVolume;
+        MicBar.Value = _settings.MicVolume;
         ApplyVolumes();
+        // Listen only after both volumes are loaded, or the first would overwrite the second.
+        MusicBar.Changed += Volume_Changed;
+        MicBar.Changed += Volume_Changed;
         PopulateMics();
         PopulateApps();
 
@@ -112,6 +113,7 @@ public partial class MainWindow : Window
     {
         _busy = true;
         PowerButton.IsEnabled = false;
+        ShowError(null);
         try
         {
             // Restore the mic first in case stopping the audio fails.
@@ -190,6 +192,8 @@ public partial class MainWindow : Window
 
         _settings.MicDeviceId = newId;
         _settings.Save();
+        ShowError(null);
+        RefreshStatus();
 
         // Restart the audio with the new mic.
         if (!_engine.IsRunning || _busy) return;
@@ -267,57 +271,81 @@ public partial class MainWindow : Window
 
     // Volume and level bars
 
-    private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    private void Volume_Changed(object? sender, EventArgs e)
     {
-        if (!IsInitialized || _loadingSliders) return;
-        _settings.MusicVolume = MusicSlider.Value;
-        _settings.MicVolume = MicSlider.Value;
+        _settings.MusicVolume = MusicBar.Value;
+        _settings.MicVolume = MicBar.Value;
         ApplyVolumes();
+        RefreshStatus();
     }
 
     private void ApplyVolumes()
     {
         var mix = _engine.Mix;
-        mix.MusicVolume = (float)MusicSlider.Value;
-        mix.MicVolume = (float)MicSlider.Value;
+        mix.MusicVolume = (float)MusicBar.Value;
+        mix.MicVolume = (float)MicBar.Value;
+        mix.MusicMuted = MusicBar.IsMuted;
+        mix.MicMuted = MicBar.IsMuted;
     }
 
     private void UpdateMeters()
     {
         bool on = _engine.IsRunning;
-        var mix = _engine.Mix;
-        MusicMeter.Value = on ? Math.Min(1, _engine.Music.Peak * MixSettings.SliderToGain(mix.MusicVolume)) : 0;
-        MicMeter.Value = on ? Math.Min(1, _engine.Mic.Peak * MixSettings.SliderToGain(mix.MicVolume)) : 0;
+        MusicBar.Level = on ? _engine.Music.Peak * _engine.Mix.MusicGain : 0;
+        MicBar.Level = on ? _engine.Mic.Peak * _engine.Mix.MicGain : 0;
     }
 
     // Status
 
     private void RefreshStatus()
     {
-        bool on = _engine.IsRunning;
-        PowerButton.Tag = on ? "On" : "Off";
-        StateText.Text = on ? "Live" : "Off";
+        if (_engine.IsRunning && _engine.Error != null) ShowError("Audio stopped. Turn it off and on again.", details: _engine.Error);
+        ShowStatus(_engine.IsRunning, _engine.Source, _vrChatOpen);
+    }
+
+    private void ShowStatus(bool on, SourceState source, bool vrChatOpen)
+    {
+        PowerButton.Tag = PowerButton.Content = on ? "On" : "Off";
 
         string app = (AppCombo.SelectedItem as AudioApp)?.DisplayName ?? _settings.SourceApp;
-        var (sourceText, sourceColor) = !on ? (app, "Idle") : _engine.Source switch
-        {
-            SourceState.Connected => (app, "Accent"),
-            SourceState.NotOpen => ($"Open {app}", "Warn"),
-            SourceState.Failed => ($"{app} error", "Bad"),
-            _ => (app, "Idle"),
-        };
-        SourceText.Text = sourceText;
-        SourceDot.Fill = (Brush)FindResource(sourceColor);
+        var (text, color) = _error != null
+            ? (_error, "Bad")
+            : StatusLine(on, source, vrChatOpen, app);
+        StatusText.Text = text;
+        StatusText.Visibility = text == "" ? Visibility.Collapsed : Visibility.Visible;
+        StatusText.Foreground = (Brush)FindResource(color);
+        StatusText.ToolTip = _error != null ? _errorDetails : null;
 
-        VrChatDot.Fill = (Brush)FindResource(on && _vrChatOpen ? "Accent" : "Idle");
+        MicTip.Visibility = on && vrChatOpen && !_settings.MicTipDone ? Visibility.Visible : Visibility.Collapsed;
+    }
 
-        if (_engine.Error != null) ShowError("Audio stopped. Turn it off and on again.", details: _engine.Error);
+    /// <summary>Describes a problem, or is empty if there is none.</summary>
+    private static (string Text, string Color) StatusLine(
+        bool on, SourceState source, bool vrChatOpen, string app)
+    {
+        if (!on) return ("", "Text");
+        if (source == SourceState.NotOpen) return ($"{app} isn't open", "Warn");
+        if (source == SourceState.Failed) return ($"Can't get sound from {app}. Try restarting it.", "Bad");
+        if (!vrChatOpen) return ("VRChat isn't open", "Warn");
+        return ("", "Text");
     }
 
     private void ShowError(string? message, Exception? ex = null, string? details = null)
     {
-        ErrorText.Text = message ?? "";
-        ErrorText.ToolTip = ex?.Message ?? details;
-        ErrorText.Visibility = message == null ? Visibility.Collapsed : Visibility.Visible;
+        _error = message;
+        _errorDetails = ex?.Message ?? details;
     }
+
+    private void GotIt_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.MicTipDone = true;
+        _settings.Save();
+        RefreshStatus();
+    }
+
+    // Title bar
+
+    private void Minimise_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
