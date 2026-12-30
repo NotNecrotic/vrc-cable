@@ -1,0 +1,124 @@
+﻿<Window x:Class="VrcCable.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="VRC Cable" Width="340" SizeToContent="Height" Icon="Assets/app.ico"
+        ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen">
+    <Grid Margin="24,16,24,24">
+
+        <!-- Shown when VB-Cable is missing -->
+        <StackPanel x:Name="SetupPanel" Visibility="Collapsed" Margin="0,24,0,8">
+            <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="32"
+                       HorizontalAlignment="Center" Foreground="{StaticResource Warn}"/>
+            <TextBlock Text="VB-Cable needed" FontSize="18" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" Margin="0,12,0,4"/>
+            <TextBlock Text="Install it, restart your PC, then come back."
+                       Foreground="{StaticResource Subtle}" HorizontalAlignment="Center"
+                       TextWrapping="Wrap" TextAlignment="Center"/>
+            <Button Content="Get VB-Cable" Style="{StaticResource Primary}"
+                    HorizontalAlignment="Center" Margin="0,20,0,0" Click="DownloadCable_Click"/>
+            <Button Content="Check again" HorizontalAlignment="Center" Margin="0,8,0,0" Click="CheckAgain_Click"/>
+        </StackPanel>
+
+        <!-- Main screen -->
+        <StackPanel x:Name="MainPanel">
+            <Button x:Name="PowerButton" Width="128" Height="128" Margin="0,12,0,0" HorizontalAlignment="Center"
+                    Cursor="Hand" Focusable="False" Click="Power_Click" Tag="Off">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse x:Name="Glow" Fill="{StaticResource Accent}" Opacity="0" Margin="-6">
+                                <Ellipse.Effect>
+                                    <BlurEffect Radius="24"/>
+                                </Ellipse.Effect>
+                            </Ellipse>
+                            <Ellipse x:Name="Ring" Stroke="{StaticResource Idle}" StrokeThickness="3" Fill="#14FFFFFF"/>
+                            <TextBlock x:Name="Glyph" Text="&#xE7E8;" FontFamily="{StaticResource Icons}" FontSize="40"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{StaticResource Idle}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="Fill" Value="#22FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="On">
+                                <Setter TargetName="Ring" Property="Stroke" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Glow" Property="Opacity" Value="0.25"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <TextBlock x:Name="StateText" Text="Off" FontSize="20" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" Margin="0,14,0,10"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Border Style="{StaticResource Pill}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="SourceDot" Width="7" Height="7" Fill="{StaticResource Idle}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SourceText" Text="Music" FontSize="12" Margin="6,0,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="VrChatPill" Style="{StaticResource Pill}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="VrChatDot" Width="7" Height="7" Fill="{StaticResource Idle}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="VrChatText" Text="VRChat" FontSize="12" Margin="6,0,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <Border Background="{StaticResource Card}" CornerRadius="8" Padding="16" Margin="0,24,0,0">
+                <StackPanel>
+                    <TextBlock Text="Music from" FontSize="12" Foreground="{StaticResource Subtle}"/>
+                    <ComboBox x:Name="AppCombo" Margin="0,6,0,14" HorizontalAlignment="Stretch"
+                              DropDownOpened="AppCombo_DropDownOpened" SelectionChanged="AppCombo_SelectionChanged"/>
+
+                    <TextBlock Text="Microphone" FontSize="12" Foreground="{StaticResource Subtle}"/>
+                    <ComboBox x:Name="MicCombo" Margin="0,6,0,16" HorizontalAlignment="Stretch"
+                              SelectionChanged="MicCombo_SelectionChanged"/>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28"/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="36"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource Icons}" FontSize="16"
+                                   VerticalAlignment="Center" ToolTip="Music volume"/>
+                        <StackPanel Grid.Column="1">
+                            <Slider x:Name="MusicSlider" Minimum="0" Maximum="100" TickFrequency="1"
+                                    IsSnapToTickEnabled="True" ValueChanged="Volume_Changed"/>
+                            <ProgressBar x:Name="MusicMeter" Style="{StaticResource Meter}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding Value, ElementName=MusicSlider, StringFormat={}{0:0}}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="13"/>
+                    </Grid>
+
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28"/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="36"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE720;" FontFamily="{StaticResource Icons}" FontSize="16"
+                                   VerticalAlignment="Center" ToolTip="Mic volume"/>
+                        <StackPanel Grid.Column="1">
+                            <Slider x:Name="MicSlider" Minimum="0" Maximum="100" TickFrequency="1"
+                                    IsSnapToTickEnabled="True" ValueChanged="Volume_Changed"/>
+                            <ProgressBar x:Name="MicMeter" Style="{StaticResource Meter}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding Value, ElementName=MicSlider, StringFormat={}{0:0}}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="13"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource Bad}" FontSize="12"
+                       TextWrapping="Wrap" TextAlignment="Center" Margin="0,14,0,0" Visibility="Collapsed"/>
+        </StackPanel>
+    </Grid>
+</Window>
